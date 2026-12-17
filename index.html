@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考研每日复习打卡与进度统计</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f6f9;
+    color: #1f2937;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  header {
+    background: #1e3a8a;
+    color: #fff;
+    padding: 24px 16px;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 6px; font-size: 22px; }
+  header p { margin: 0; font-size: 14px; opacity: .9; }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 18px;
+    margin-top: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 17px; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .form-row > * { flex: 1 1 150px; }
+  label { display: block; font-size: 13px; color: #4b5563; margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .btn-primary { background: #1e3a8a; color: #fff; }
+  .btn-primary:hover { background: #1e40af; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; font-size: 12px; }
+  .btn-danger:hover { background: #fecaca; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat-box {
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-num { font-size: 24px; font-weight: 700; color: #1e3a8a; }
+  .stat-label { font-size: 12px; color: #6b7280; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bar-name { width: 64px; font-size: 13px; flex-shrink: 0; }
+  .bar-track { flex: 1; background: #e5e7eb; border-radius: 4px; height: 16px; overflow: hidden; }
+  .bar-fill { height: 100%; background: #3b82f6; border-radius: 4px; transition: width .3s; }
+  .bar-value { width: 86px; text-align: right; font-size: 12px; color: #4b5563; flex-shrink: 0; }
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day-cell {
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 6px;
+    background: #f3f4f6;
+    font-size: 12px;
+  }
+  .day-cell.done { background: #dbeafe; color: #1e3a8a; font-weight: 600; }
+  .day-cell .date { font-size: 11px; color: #6b7280; }
+  .record {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13px;
+  }
+  .record:last-child { border-bottom: none; }
+  .record-meta { color: #6b7280; font-size: 12px; }
+  .empty { color: #9ca3af; font-size: 13px; text-align: center; padding: 12px 0; }
+  footer { text-align: center; font-size: 12px; color: #9ca3af; margin-top: 24px; }
+  @media (max-width: 560px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .week-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>考研每日复习打卡与进度统计</h1>
+  <p>打开即用 · 无需注册 · 数据保存在本机浏览器</p>
+</header>
+
+<div class="wrap">
+
+  <!-- 今日打卡 -->
+  <section class="card">
+    <h2>今日打卡</h2>
+    <div class="form-row">
+      <div>
+        <label for="subject">科目</label>
+        <select id="subject">
+          <option value="政治">政治</option>
+          <option value="英语">英语</option>
+          <option value="数学">数学</option>
+          <option value="专业课">专业课</option>
+        </select>
+      </div>
+      <div>
+        <label for="minutes">学习时长（分钟）</label>
+        <input id="minutes" type="number" min="1" max="720" placeholder="如 90">
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <label for="content">学习内容</label>
+      <textarea id="content" placeholder="如：高数第三章极限计算、英语阅读两篇"></textarea>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn-primary" onclick="saveRecord()">保存打卡</button>
+    </div>
+  </section>
+
+  <!-- 统计 -->
+  <section class="card">
+    <h2>进度统计</h2>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="statToday">0</div>
+        <div class="stat-label">今日已打卡科目</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-label">累计学习时长（分钟）</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statStreak">0</div>
+        <div class="stat-label">连续打卡天数</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 各科累计 -->
+  <section class="card">
+    <h2>各科累计时长</h2>
+    <div id="subjectBars"><div class="empty">暂无数据，先完成一次打卡</div></div>
+  </section>
+
+  <!-- 近7天 -->
+  <section class="card">
+    <h2>近7天打卡情况</h2>
+    <div class="week-grid" id="weekGrid"></div>
+  </section>
+
+  <!-- 历史记录 -->
+  <section class="card">
+    <h2>历史记录</h2>
+    <div id="recordList"><div class="empty">暂无记录</div></div>
+  </section>
+
+</div>
+
+<footer>数据保存在本机浏览器 localStorage，清除浏览器数据会丢失</footer>
+
+<script>
+const KEY = 'kaoyan_records';
+const SUBJECTS = ['政治', '英语', '数学', '专业课'];
+
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function save(records) {
+  localStorage.setItem(KEY, JSON.stringify(records));
+}
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function saveRecord() {
+  const subject = document.getElementById('subject').value;
+  const minutes = parseInt(document.getElementById('minutes').value, 10);
+  const content = document.getElementById('content').value.trim();
+
+  if (!minutes || minutes <= 0) {
+    alert('请输入有效的学习时长（分钟）');
+    return;
+  }
+  if (!content) {
+    alert('请输入学习内容');
+    return;
+  }
+
+  const records = load();
+  records.push({
+    id: Date.now(),
+    date: todayStr(),
+    subject,
+    minutes,
+    content
+  });
+  save(records);
+
+  document.getElementById('minutes').value = '';
+  document.getElementById('content').value = '';
+  render();
+}
+
+function deleteRecord(id) {
+  if (!confirm('确定删除这条记录吗？')) return;
+  const records = load().filter(r => r.id !== id);
+  save(records);
+  render();
+}
+
+function render() {
+  const records = load();
+  const today = todayStr();
+
+  // 今日科目数
+  const todaySubjects = new Set(records.filter(r => r.date === today).map(r => r.subject));
+  document.getElementById('statToday').textContent = todaySubjects.size;
+
+  // 累计时长
+  const totalMinutes = records.reduce((sum, r) => sum + r.minutes, 0);
+  document.getElementById('statTotal').textContent = totalMinutes;
+
+  // 连续打卡天数
+  const dateSet = new Set(records.map(r => r.date));
+  let streak = 0;
+  let cursor = new Date();
+  while (true) {
+    const s = formatDate(cursor);
+    if (dateSet.has(s)) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  document.getElementById('statStreak').textContent = streak;
+
+  // 各科累计
+  const bySubject = {};
+  SUBJECTS.forEach(s => bySubject[s] = 0);
+  records.forEach(r => {
+    bySubject[r.subject] = (bySubject[r.subject] || 0) + r.minutes;
+  });
+  const maxMin = Math.max(...Object.values(bySubject), 1);
+  const barsHtml = SUBJECTS.map(s => {
+    const val = bySubject[s] || 0;
+    const pct = Math.round(val / maxMin * 100);
+    return `
+      <div class="bar-row">
+        <div class="bar-name">${s}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="bar-value">${val} 分钟</div>
+      </div>`;
+  }).join('');
+  document.getElementById('subjectBars').innerHTML = barsHtml;
+
+  // 近7天
+  const weekHtml = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const s = formatDate(d);
+    const done = dateSet.has(s);
+    const label = `${d.getMonth() + 1}/${d.getDate()}`;
+    weekHtml.push(`
+      <div class="day-cell ${done ? 'done' : ''}">
+        <div class="date">${label}</div>
+        <div>${done ? '✓' : '—'}</div>
+      </div>`);
+  }
+  document.getElementById('weekGrid').innerHTML = weekHtml.join('');
+
+  // 历史记录
+  const sorted = [...records].sort((a, b) => b.id - a.id);
+  if (sorted.length === 0) {
+    document.getElementById('recordList').innerHTML = '<div class="empty">暂无记录</div>';
+  } else {
+    document.getElementById('recordList').innerHTML = sorted.map(r => `
+      <div class="record">
+        <div>
+          <strong>${r.subject}</strong> · ${r.minutes} 分钟
+          <div class="record-meta">${r.date} · ${escapeHtml(r.content)}</div>
+        </div>
+        <button class="btn-danger" onclick="deleteRecord(${r.id})">删除</button>
+      </div>`).join('');
+  }
+}
+
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+render();
+</script>
+</body>
+</html>
